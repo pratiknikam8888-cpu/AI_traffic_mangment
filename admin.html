@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - AI Traffic Management</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      height: 100vh;
+      display: flex;
+      background: url('static/images/admin-bg.jpg') no-repeat center center/cover;
+      color: white;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 30px 20px;
+      border-right: 2px solid #00ffff;
+      box-shadow: 4px 0 15px rgba(0, 255, 255, 0.3);
+    }
+
+    .sidebar h2 {
+      text-align: center;
+      color: #00ffff;
+      margin-bottom: 25px;
+      font-size: 24px;
+      letter-spacing: 1px;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: white;
+      padding: 12px;
+      background: rgba(0, 255, 255, 0.15);
+      border-radius: 10px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      border: 1px solid transparent;
+    }
+
+    .nav-links a:hover {
+      background: #00ffff;
+      color: #000;
+      border-color: #00e6e6;
+      transform: scale(1.05);
+      box-shadow: 0 0 10px #00ffff;
+    }
+
+    .logout-btn {
+      background: #ff4c4c;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      color: #fff;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+
+    .logout-btn:hover {
+      background: #ff1a1a;
+      box-shadow: 0 0 10px red;
+    }
+
+    /* Main content */
+    .main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 20px;
+    }
+
+    /* Admin Login */
+    .login-box {
+      background: rgba(0, 0, 0, 0.7);
+      padding: 40px;
+      border-radius: 15px;
+      border: 2px solid #00ffff;
+      box-shadow: 0 0 20px rgba(0, 255, 255, 0.4);
+      text-align: center;
+      width: 400px;
+      animation: fadeIn 1s ease;
+    }
+
+    .login-box h2 {
+      color: #00ffff;
+      margin-bottom: 20px;
+    }
+
+    .login-box input {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: none;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      text-align: center;
+      font-size: 16px;
+    }
+
+    .login-box button {
+      background: #00ffff;
+      border: none;
+      padding: 12px 25px;
+      border-radius: 10px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .login-box button:hover {
+      background: #00b3b3;
+      transform: scale(1.05);
+    }
+
+    /* Admin Dashboard */
+    .admin-dashboard {
+      display: none;
+      width: 100%;
+      padding: 30px;
+      background: rgba(0, 0, 0, 0.6);
+      border-radius: 15px;
+      border: 2px solid #00ffff;
+      box-shadow: 0 0 25px rgba(0, 255, 255, 0.3);
+      animation: fadeIn 0.8s ease;
+    }
+
+    .admin-dashboard h1 {
+      text-align: center;
+      color: #00ffff;
+      margin-bottom: 30px;
+    }
+
+    .admin-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+    }
+
+    .admin-card {
+      background: rgba(0, 255, 255, 0.15);
+      border-radius: 15px;
+      border: 1px solid #00ffff;
+      padding: 25px;
+      text-align: center;
+      transition: 0.3s;
+    }
+
+    .admin-card:hover {
+      background: rgba(0, 255, 255, 0.3);
+      transform: scale(1.05);
+      box-shadow: 0 0 15px #00ffff;
+    }
+
+    .admin-card h3 {
+      margin-bottom: 10px;
+      color: #00ffff;
+    }
+
+    .admin-card button {
+      background: #00ffff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+      font-weight: bold;
+    }
+
+    .admin-card button:hover {
+      background: #00b3b3;
+      transform: scale(1.05);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div>
+      <h2>🚦 Admin</h2>
+      <div class="nav-links">
+        <a href="dashboard.html">🏠 Home</a>
+        <a href="camera.html">📸 Camera</a>
+        <a href="admin.html">👤 Admin</a>
+        <a href="demo.html">🧪 Demo</a>
+        <a href="manual.html">🎮 Manual Control</a>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+
+  <!-- Main Section -->
+  <div class="main">
+    <!-- Admin Login -->
+    <div class="login-box" id="login-box">
+      <h2>Admin Login</h2>
+      <input type="text" id="admin-username" placeholder="Enter Username">
+      <input type="password" id="admin-password" placeholder="Enter Password">
+      <button onclick="adminLogin()">Login</button>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div class="admin-dashboard" id="admin-dashboard">
+      <h1>Welcome, Admin 🚀</h1>
+      <div class="admin-options">
+        <div class="admin-card">
+          <h3>📸 Add New Camera</h3>
+          <p>Integrate and configure new camera locations.</p>
+          <button onclick="alert('Add Camera feature coming soon!')">Add Camera</button>
+        </div>
+
+        <div class="admin-card">
+          <h3>👥 Manage Users</h3>
+          <p>Add, edit, or remove access for system users.</p>
+          <button onclick="alert('User Management coming soon!')">Open</button>
+        </div>
+
+        <div class="admin-card">
+          <h3>⚙️ System Settings</h3>
+          <p>Configure AI, detection thresholds, and alerts.</p>
+          <button onclick="alert('Settings module coming soon!')">Configure</button>
+        </div>
+
+        <div class="admin-card">
+          <h3>🧾 View Logs</h3>
+          <p>Monitor system activity and camera event history.</p>
+          <button onclick="alert('Logs view coming soon!')">View Logs</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function adminLogin() {
+      const username = document.getElementById('admin-username').value;
+      const password = document.getElementById('admin-password').value;
+
+      if (username === 'pratik' && password === '1234') {
+        document.getElementById('login-box').style.display = 'none';
+        document.getElementById('admin-dashboard').style.display = 'block';
+      } else {
+        alert('Invalid credentials! Try again.');
+      }
+    }
+
+    function logout() {
+      alert("Logging out...");
+      window.location.href = "login.html";
+    }
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Manual & Auto Traffic Control — AI Traffic System</title>
+<style>
+  :root{
+    --bg:#081019; --card:#071021b3; --accent:#00e5ff; --accent-2:#00bcd4;
+    --glass: rgba(255,255,255,0.04); --muted:#9fb6c6;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;}
+  body{background: linear-gradient(180deg,#04121a 0%, #0e2630 100%); color:#e6f7fb; display:flex;}
+  /* Sidebar */
+  .sidebar{
+    width:260px; padding:28px 18px; background:linear-gradient(180deg, rgba(0,0,0,0.6), rgba(2,10,15,0.6)); border-right:1px solid rgba(0,229,255,0.06);
+    display:flex; flex-direction:column; justify-content:space-between;
+  }
+  .brand{font-weight:700;color:var(--accent); font-size:20px; text-align:center; margin-bottom:18px;}
+  .nav {display:flex;flex-direction:column;gap:10px;}
+  .nav a{color:#d6fbff;text-decoration:none;padding:10px;border-radius:10px; text-align:center; font-weight:600;}
+  .nav a:hover{background:rgba(0,229,255,0.12); color:#001216; transform:translateX(4px);}
+  .logout{background:#ff6b6b;border:none;padding:10px;border-radius:10px;color:#fff;font-weight:700;cursor:pointer;}
+  /* Main */
+  .main{flex:1;padding:26px; display:flex;flex-direction:column;gap:18px;}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;}
+  .title{font-size:22px;color:var(--accent);font-weight:700;}
+  .subtitle{color:var(--muted);font-size:13px;}
+  /* Mode switch */
+  .mode-switch{display:flex;align-items:center;gap:12px}
+  .switch{width:84px;height:38px;border-radius:22px;background:rgba(255,255,255,0.06);display:flex;align-items:center;padding:4px;cursor:pointer;position:relative}
+  .knob{width:30px;height:30px;border-radius:50%;background:linear-gradient(180deg,#fff,#e6f7fb);box-shadow:0 2px 8px rgba(0,0,0,0.4);transition:all .25s ease}
+  .switch.auto{background:linear-gradient(90deg,#05232a,#073240)}
+  .switch .label{position:absolute;right:10px;left:10px;text-align:center;color:#99eaf4;font-weight:700;font-size:12px;pointer-events:none}
+  .switch.on .knob{transform:translateX(46px)}
+  .status-pill{background:rgba(0,229,255,0.06);padding:8px 12px;border-radius:12px;font-weight:700;color:var(--accent-2)}
+  /* Layout content */
+  .grid{display:grid;grid-template-columns: 1fr 360px; gap:18px; align-items:start;}
+  /* control card */
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:18px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,0.45);}
+  .controls-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .big{font-size:18px;font-weight:700;color:var(--accent);}
+  .muted{color:var(--muted);font-size:13px}
+  /* road visualization */
+  .intersection{display:flex;gap:18px;align-items:center;justify-content:center;padding:12px}
+  .crossroad{position:relative;width:720px;height:420px;background:linear-gradient(#0b1b22,#05131a);border-radius:12px;border:1px solid rgba(0,229,255,0.05);overflow:hidden;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+  .lane{position:relative;border:1px dashed rgba(255,255,255,0.03)}
+  .approach{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px}
+  .signal{width:68px;padding:8px;background:rgba(0,0,0,0.55);border-radius:8px;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,0.5)}
+  .light-dot{width:22px;height:22px;border-radius:50%;margin:6px auto;background:#2b2b2b;box-shadow:0 2px 6px rgba(0,0,0,0.6)}
+  .light-dot.on.red{background:#ff3b3b; box-shadow:0 0 12px rgba(255,59,59,0.7)}
+  .light-dot.on.yellow{background:gold; box-shadow:0 0 12px rgba(255,215,0,0.6)}
+  .light-dot.on.green{background:#7fff3a; box-shadow:0 0 12px rgba(127,255,58,0.5)}
+  /* vehicle counters */
+  .counters{display:flex;gap:12px;flex-wrap:wrap}
+  .counter{background:rgba(0,0,0,0.5);padding:10px;border-radius:10px;min-width:120px;text-align:center}
+  .counter h3{margin:6px 0;color:var(--accent)}
+  .small{font-size:13px;color:var(--muted)}
+  /* sliders */
+  .row{display:flex;gap:12px;align-items:center}
+  input[type=range]{width:160px}
+  /* manual panel */
+  .manual-panel{margin-top:12px;background:linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.35)); padding:14px;border-radius:10px}
+  .panel-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .btn{background:var(--accent);border:none;padding:10px 12px;border-radius:8px;font-weight:700;color:#001216;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#e6f7fb}
+  .btn.warn{background:#ff6b6b;color:white}
+  .logbox{height:260px;overflow:auto;padding:10px;background:rgba(0,0,0,0.5);border-radius:8px;border:1px solid rgba(0,229,255,0.03)}
+  .log-entry{font-size:12px;padding:6px;border-bottom:1px dashed rgba(255,255,255,0.02);color:#cfeff4}
+  /* footer small */
+  .footer{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;padding-top:6px}
+  @media(max-width:980px){
+    .grid{grid-template-columns:1fr}
+    .crossroad{width:100%;height:320px}
+  }
+</style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div>
+      <div class="brand">🚦 AI Traffic Control</div>
+      <nav class="nav">
+        <a href="dashboard.html">🏠 Dashboard</a>
+        <a href="camera.html">📸 Camera</a>
+        <a href="admin.html">👤 Admin</a>
+        <a href="demo.html">🧪 Demo</a>
+        <a href="manual.html">🎮 Manual</a>
+      </nav>
+    </div>
+
+    <div>
+      <div style="text-align:center;margin-bottom:8px" class="muted">Build: v1.0 • Local</div>
+      <button class="logout" onclick="location.href='index.html'">Sign Out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="title">Manual & Auto Control</div>
+        <div class="subtitle">Control signals, set timers, or let the system adapt by traffic density.</div>
+      </div>
+
+      <div class="mode-switch">
+        <div id="modeStatus" class="status-pill">Mode: MANUAL</div>
+        <div id="switch" class="switch" role="switch" aria-checked="false" onclick="toggleMode()">
+          <div class="label">MODE</div>
+          <div id="knob" class="knob"></div>
+        </div>
+      </div>
+    </div>
+
+    <section class="grid">
+      <!-- left: map & controls -->
+      <div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="big">Intersection View</div>
+            <div class="muted">NS ↕  —  EW ↔</div>
+          </div>
+
+          <div class="intersection" style="margin-top:12px">
+            <div class="crossroad" id="crossroad">
+              <!-- Top-left: North approach (NS) -->
+              <div class="lane" id="north" style="display:flex;align-items:center;justify-content:center;flex-direction:column">
+                <div class="approach signal">
+                  <div class="small">North</div>
+                  <div id="north-signal" class="light-dot"></div>
+                </div>
+                <div class="small" id="north-count">Cars: 0</div>
+              </div>
+
+              <!-- Top-right: East approach (EW) -->
+              <div class="lane" id="east" style="display:flex;align-items:center;justify-content:center;flex-direction:column">
+                <div class="approach signal">
+                  <div class="small">East</div>
+                  <div id="east-signal" class="light-dot"></div>
+                </div>
+                <div class="small" id="east-count">Cars: 0</div>
+              </div>
+
+              <!-- Bottom-left: West approach -->
+              <div class="lane" id="west" style="display:flex;align-items:center;justify-content:center;flex-direction:column">
+                <div class="approach signal">
+                  <div class="small">West</div>
+                  <div id="west-signal" class="light-dot"></div>
+                </div>
+                <div class="small" id="west-count">Cars: 0</div>
+              </div>
+
+              <!-- Bottom-right: South approach -->
+              <div class="lane" id="south" style="display:flex;align-items:center;justify-content:center;flex-direction:column">
+                <div class="approach signal">
+                  <div class="small">South</div>
+                  <div id="south-signal" class="light-dot"></div>
+                </div>
+                <div class="small" id="south-count">Cars: 0</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px; display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <div class="counters">
+              <div class="counter">
+                <h3>NS</h3><div class="small" id="nsFlow">cars:0 • bikes:0</div>
+              </div>
+              <div class="counter">
+                <h3>EW</h3><div class="small" id="ewFlow">cars:0 • bikes:0</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;align-items:center">
+              <div class="small">Pedestrian Req</div>
+              <button class="btn ghost" id="pedBtn" onclick="pedestrianRequest()">⎈ Request</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- auto settings and density sliders -->
+        <div style="margin-top:12px" class="card">
+          <div class="big">Traffic Density (simulate)</div>
+          <div style="margin-top:10px" class="row">
+            <label style="min-width:60px">NS</label>
+            <input id="nsDensity" type="range" min="0" max="100" value="30" oninput="densityChanged()" />
+            <div class="small" id="nsDensityLabel">30</div>
+          </div>
+          <div style="margin-top:10px" class="row">
+            <label style="min-width:60px">EW</label>
+            <input id="ewDensity" type="range" min="0" max="100" value="20" oninput="densityChanged()" />
+            <div class="small" id="ewDensityLabel">20</div>
+          </div>
+
+          <div style="margin-top:14px" class="muted">Auto mode will adjust green timing based on densities above.</div>
+        </div>
+
+        <!-- road simulation -->
+        <div style="margin-top:12px" class="card">
+          <div class="big">Road Simulation</div>
+          <div class="small">Animated vehicles show flow when green.</div>
+          <div style="height:120px;margin-top:8px;position:relative;overflow:hidden;border-radius:8px;background:#020814;padding:8px">
+            <div id="roadVehicles" style="position:absolute;left:0;top:0;width:100%;height:100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- right: control panel -->
+      <aside>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="big">Control Panel</div>
+            <div class="small">Mode: <strong id="modeText">MANUAL</strong></div>
+          </div>
+
+          <div class="manual-panel" id="manualPanel">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <label>Active Street</label>
+                <select id="activeStreet">
+                  <option value="NS">North-South</option>
+                  <option value="EW">East-West</option>
+                </select>
+              </div>
+
+              <div>
+                <label>Camera</label>
+                <select id="cameraSelect">
+                  <option>Cam 1 - Main St</option>
+                  <option>Cam 2 - 2nd Ave</option>
+                  <option>Cam 3 - East Junction</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="margin-top:12px" class="panel-grid">
+              <div>
+                <label>Green (sec)</label>
+                <input id="greenTimer" type="number" min="5" max="120" value="10" />
+              </div>
+              <div>
+                <label>Yellow (sec)</label>
+                <input id="yellowTimer" type="number" min="2" max="10" value="3" />
+              </div>
+              <div>
+                <label>Red (sec)</label>
+                <input id="redTimer" type="number" min="5" max="200" value="12" />
+              </div>
+              <div>
+                <label class="small">Save / Load</label>
+                <div style="display:flex;gap:8px">
+                  <button class="btn" onclick="saveSettings()">Save</button>
+                  <button class="btn ghost" onclick="loadSettings()">Load</button>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn" onclick="forceLight('green')">Force Green</button>
+              <button class="btn ghost" onclick="forceLight('yellow')">Force Yellow</button>
+              <button class="btn ghost" onclick="forceLight('red')">Force Red</button>
+              <button class="btn warn" onclick="emergencyOverride()">EMERGENCY</button>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="big">Live Counters</div>
+            <div class="counters" style="margin-top:8px">
+              <div class="counter">Cars: <div id="liveCars">0</div></div>
+              <div class="counter">Bikes: <div id="liveBikes">0</div></div>
+              <div class="counter">Buses: <div id="liveBuses">0</div></div>
+              <div class="counter">Ped: <div id="livePeds">0</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <div style="display:flex;justify-content:space-between">
+            <div class="big">Action Logs</div>
+            <div class="small muted" id="logCount">0 events</div>
+          </div>
+          <div class="logbox" id="logbox"></div>
+        </div>
+
+        <div style="margin-top:12px" class="card footer">
+          <div>Auto-adaptive: <strong id="adaptiveText">ON</strong></div>
+          <div>Last saved: <span id="savedAt">never</span></div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+<script>
+/* -------------------------
+   State & helpers
+   ------------------------- */
+let MODE = localStorage.getItem('traffic_mode') || 'MANUAL'; // 'MANUAL' or 'AUTO'
+let activePhase = 'NS_GREEN'; // NS_GREEN, NS_YELLOW, EW_GREEN, EW_YELLOW
+let timers = {
+  green: parseInt(localStorage.getItem('greenTimer')) || 10,
+  yellow: parseInt(localStorage.getItem('yellowTimer')) || 3,
+  red: parseInt(localStorage.getItem('redTimer')) || 12
+};
+let autoInterval=null, phaseTimer=null, phaseRemaining=0;
+let densities = {ns: parseInt(document.getElementById('nsDensity').value), ew: parseInt(document.getElementById('ewDensity').value)};
+let counts = {cars:0,bikes:0,buses:0,peds:0};
+let logs = [];
+
+/* -------------------------
+   Init UI
+   ------------------------- */
+const switchEl = document.getElementById('switch');
+const knob = document.getElementById('knob');
+const modeText = document.getElementById('modeText');
+const modeStatus = document.getElementById('modeStatus');
+const manualPanel = document.getElementById('manualPanel');
+const nsDensityEl = document.getElementById('nsDensity');
+const ewDensityEl = document.getElementById('ewDensity');
+
+function init(){
+  // apply saved timers if present
+  document.getElementById('greenTimer').value = timers.green;
+  document.getElementById('yellowTimer').value = timers.yellow;
+  document.getElementById('redTimer').value = timers.red;
+  document.getElementById('nsDensityLabel').innerText = densities.ns;
+  document.getElementById('ewDensityLabel').innerText = densities.ew;
+  updateModeUI();
+  startSimulation(); // animated vehicles & counters
+  logEvent('System initialized ('+MODE+')');
+}
+init();
+
+/* -------------------------
+   Mode toggle / UI
+   ------------------------- */
+function toggleMode(){
+  if(MODE==='MANUAL'){ MODE='AUTO'; }
+  else { MODE='MANUAL'; stopAuto(); }
+  localStorage.setItem('traffic_mode', MODE);
+  updateModeUI();
+  logEvent('Mode changed to '+MODE);
+  if(MODE==='AUTO') startAuto();
+}
+
+function updateModeUI(){
+  const on = (MODE==='AUTO');
+  document.getElementById('switch').classList.toggle('on', on);
+  document.getElementById('modeText').innerText = MODE;
+  document.getElementById('modeStatus').innerText = 'Mode: '+MODE;
+  manualPanel.style.display = (MODE==='MANUAL') ? 'block' : 'none';
+  document.getElementById('adaptiveText').innerText = (MODE==='AUTO') ? 'ON' : 'OFF';
+  if(MODE==='AUTO') startAuto(); else stopAuto();
+}
+
+/* -------------------------
+   Auto adaptive control
+   ------------------------- */
+function densityChanged(){
+  densities.ns = parseInt(nsDensityEl.value);
+  densities.ew = parseInt(ewDensityEl.value);
+  document.getElementById('nsDensityLabel').innerText = densities.ns;
+  document.getElementById('ewDensityLabel').innerText = densities.ew;
+  logEvent('Density changed: NS='+densities.ns+' EW='+densities.ew);
+}
+
+function computeAdaptiveGreen(){
+  // simple proportional allocation with min & max caps
+  const total = densities.ns + densities.ew + 1;
+  const base = 8; // base green seconds
+  let nsGreen = Math.round(base + (densities.ns / total) * 20);
+  let ewGreen = Math.round(base + (densities.ew / total) * 20);
+  nsGreen = Math.max(6, Math.min(40, nsGreen));
+  ewGreen = Math.max(6, Math.min(40, ewGreen));
+  return {ns: nsGreen, ew: ewGreen};
+}
+
+function startAuto(){
+  stopAuto();
+  logEvent('Auto mode started');
+  runAutoCycle();
+  autoInterval = setInterval(runAutoCycle, 1000); // safety tick
+}
+
+function stopAuto(){
+  if(autoInterval) clearInterval(autoInterval);
+  if(phaseTimer) clearInterval(phaseTimer);
+  phaseTimer=null;
+  logEvent('Auto mode stopped');
+}
+
+/* -------------------------
+   Auto cycle worker
+   ------------------------- */
+function runAutoCycle(){
+  // only start a cycle if none running
+  if(phaseTimer) return;
+  const adapt = computeAdaptiveGreen();
+  // assign timers dynamically
+  const nsG = adapt.ns;
+  const ewG = adapt.ew;
+  // sequence: NS green -> NS yellow -> EW green -> EW yellow
+  // We'll run NS_GREEN first if currently not set
+  if(activePhase.startsWith('NS')) {
+    // if NS was active but completed, move to next
+    if(activePhase === 'NS_GREEN') {
+      startPhase('NS_GREEN', nsG);
+    } else if(activePhase === 'NS_YELLOW') {
+      startPhase('EW_GREEN', ewG);
+    } else {
+      startPhase('NS_GREEN', nsG);
+    }
+  } else {
+    if(activePhase === 'EW_GREEN') {
+      startPhase('EW_GREEN', ewG);
+    } else if(activePhase === 'EW_YELLOW') {
+      startPhase('NS_GREEN', nsG);
+    } else {
+      startPhase('EW_GREEN', ewG);
+    }
+  }
+}
+
+/* -------------------------
+   Phase controller
+   ------------------------- */
+function startPhase(phase, greenSeconds){
+  // clear any running
+  if(phaseTimer) clearInterval(phaseTimer);
+  const yellow = parseInt(document.getElementById('yellowTimer').value) || timers.yellow;
+  activePhase = phase;
+  // apply visual & logic depending on phase
+  if(phase === 'NS_GREEN'){
+    setSignals({ns:'green', ew:'red'});
+    setPhaseTimer(greenSeconds, () => {
+      setSignals({ns:'yellow', ew:'red'});
+      setPhaseTimer(yellow, ()=> {
+        startPhase('EW_GREEN', computeAdaptiveGreen().ew);
+      });
+    });
+    logEvent('NS GREEN for '+greenSeconds+'s (auto)');
+  } else if(phase === 'EW_GREEN'){
+    setSignals({ns:'red', ew:'green'});
+    setPhaseTimer(greenSeconds, () => {
+      setSignals({ns:'red', ew:'yellow'});
+      setPhaseTimer(yellow, ()=> {
+        startPhase('NS_GREEN', computeAdaptiveGreen().ns);
+      });
+    });
+    logEvent('EW GREEN for '+greenSeconds+'s (auto)');
+  }
+}
+
+function setPhaseTimer(seconds, onComplete){
+  phaseRemaining = seconds;
+  document.getElementById('timerText')?.remove?.();
+  // show remaining timer in UI
+  let timerBox = document.getElementById('timerText') || document.createElement('div');
+  timerBox.id='timerText';
+  timerBox.className='timer-box';
+  timerBox.innerText = 'Timer: '+phaseRemaining+'s';
+  document.querySelector('.content').appendChild(timerBox);
+  phaseTimer = setInterval(()=>{
+    phaseRemaining--;
+    timerBox.innerText = 'Timer: '+phaseRemaining+'s';
+    if(phaseRemaining<=0){
+      clearInterval(phaseTimer);
+      phaseTimer=null;
+      if(onComplete) onComplete();
+    }
+  },1000);
+}
+
+/* -------------------------
+   Light controls & UI
+   ------------------------- */
+function setSignals(state){
+  // state: {ns:'green/red/yellow', ew:'green/red/yellow'}
+  ['north','south'].forEach(id => {
+    const el = document.getElementById(id+'-signal');
+    el.classList.remove('on','red','yellow','green');
+    const c = state.ns;
+    el.classList.add('on',c);
+  });
+  ['east','west'].forEach(id => {
+    const el = document.getElementById(id+'-signal');
+    el.classList.remove('on','red','yellow','green');
+    const c = state.ew;
+    el.classList.add('on',c);
+  });
+  document.getElementById('modeText').innerText = MODE;
+  updateRoadFlow();
+}
+
+function forceLight(color){
+  // manual force the active street
+  const active = document.getElementById('activeStreet').value;
+  if(active==='NS'){
+    if(color==='green') setSignals({ns:'green', ew:'red'});
+    if(color==='yellow') setSignals({ns:'yellow', ew:'red'});
+    if(color==='red') setSignals({ns:'red', ew:'green'});
+  } else {
+    if(color==='green') setSignals({ns:'red', ew:'green'});
+    if(color==='yellow') setSignals({ns:'red', ew:'yellow'});
+    if(color==='red') setSignals({ns:'green', ew:'red'});
+  }
+  logEvent('Forced '+color.toUpperCase()+' on '+active);
+  // stop auto if forcing
+  if(MODE==='AUTO') { stopAuto(); MODE='MANUAL'; updateModeUI(); }
+}
+
+function emergencyOverride(){
+  // immediate green to active street and pause other
+  const active = document.getElementById('activeStreet').value;
+  if(active==='NS') setSignals({ns:'green', ew:'red'});
+  else setSignals({ns:'red', ew:'green'});
+  logEvent('EMERGENCY override on '+active);
+  // flash indicator
+  flashLog('EMERGENCY', '#ff6b6b');
+}
+
+/* -------------------------
+   Manual UI actions
+   ------------------------- */
+function pedestrianRequest(){
+  logEvent('Pedestrian request received');
+  // short yellow soon then red then pedestrian crossing simulated
+  // if NS is green, finish NS then yellow then pedestrian
+  if(MODE==='AUTO'){ // if auto, we let auto handle prioritization but can push a short sequence
+    logEvent('Pedestrian queued (auto mode)');
+  } else {
+    // manual: just force yellow then red for active street
+    forceLight('yellow');
+    setTimeout(()=>{ forceLight('red'); flashLog('Ped Cross', '#ffd166'); }, 3000);
+  }
+}
+
+/* -------------------------
+   Simulation of vehicles & counters
+   ------------------------- */
+function startSimulation(){
+  // periodically update counts and animate vehicles
+  setInterval(()=>{
+    // simulate counts from densities
+    densities.ns = parseInt(document.getElementById('nsDensity').value);
+    densities.ew = parseInt(document.getElementById('ewDensity').value);
+    // derive counts
+    counts.cars = Math.round((densities.ns + densities.ew)/4 + Math.random()*5);
+    counts.bikes = Math.round((densities.ns+Math.random()*5)/6);
+    counts.buses = Math.round(Math.max(0,(densities.ns+densities.ew)/50));
+    counts.peds = Math.round((densities.ns+densities.ew)/20);
+    // update UI
+    document.getElementById('liveCars').innerText = counts.cars;
+    document.getElementById('liveBikes').innerText = counts.bikes;
+    document.getElementById('liveBuses').innerText = counts.buses;
+    document.getElementById('livePeds').innerText = counts.peds;
+    // update approach counts (NS shows half density roughly)
+    document.getElementById('north-count').innerText = 'Cars: '+Math.round(densities.ns/3);
+    document.getElementById('south-count').innerText = 'Cars: '+Math.round(densities.ns/3);
+    document.getElementById('east-count').innerText = 'Cars: '+Math.round(densities.ew/3);
+    document.getElementById('west-count').innerText = 'Cars: '+Math.round(densities.ew/3);
+    document.getElementById('nsFlow').innerText = 'cars:'+Math.round(densities.ns/2)+' • bikes:'+Math.round(densities.ns/6);
+    document.getElementById('ewFlow').innerText = 'cars:'+Math.round(densities.ew/2)+' • bikes:'+Math.round(densities.ew/6);
+
+    // animate vehicles
+    renderVehicles();
+  }, 1500);
+}
+
+/* road vehicle animation rendering */
+function renderVehicles(){
+  const container = document.getElementById('roadVehicles');
+  container.innerHTML = '';
+  // show some cars for NS if green
+  const nsGreen = document.getElementById('north-signal').classList.contains('green');
+  const ewGreen = document.getElementById('east-signal').classList.contains('green');
+
+  const nsCount = nsGreen ? Math.min(12, Math.max(1, Math.round(densities.ns/8))) : Math.min(4, Math.round(densities.ns/20));
+  const ewCount = ewGreen ? Math.min(12, Math.max(1, Math.round(densities.ew/8))) : Math.min(4, Math.round(densities.ew/20));
+
+  for(let i=0;i<nsCount;i++){
+    const car = document.createElement('div');
+    car.style.position='absolute';
+    car.style.width='36px';
+    car.style.height='20px';
+    car.style.background = i%3===0?'#ff6b6b':'#7fffd4';
+    car.style.borderRadius='4px';
+    car.style.left = (10 + i*40) + 'px';
+    car.style.bottom = '10px';
+    car.style.transition='transform .9s linear';
+    container.appendChild(car);
+    setTimeout(()=>{ car.style.transform = 'translateX(420px)'; }, 40 + i*120);
+    setTimeout(()=>{ car.remove(); }, 2000 + i*120);
+  }
+  for(let i=0;i<ewCount;i++){
+    const car = document.createElement('div');
+    car.style.position='absolute';
+    car.style.width='36px';
+    car.style.height='20px';
+    car.style.background = i%2===0?'#ffd166':'#83e';
+    car.style.borderRadius='4px';
+    car.style.left = (60 + i*36) + 'px';
+    car.style.top = (10 + i*16) + 'px';
+    car.style.transition='transform .9s linear';
+    container.appendChild(car);
+    setTimeout(()=>{ car.style.transform = 'translateY(200px)'; }, 40 + i*120);
+    setTimeout(()=>{ car.remove(); }, 2000 + i*120);
+  }
+}
+
+/* -------------------------
+   Buttons: force / save / load
+   ------------------------- */
+function saveSettings(){
+  const payload = {
+    green: parseInt(document.getElementById('greenTimer').value),
+    yellow: parseInt(document.getElementById('yellowTimer').value),
+    red: parseInt(document.getElementById('redTimer').value),
+    mode: MODE
+  };
+  localStorage.setItem('traffic_settings', JSON.stringify(payload));
+  document.getElementById('savedAt').innerText = new Date().toLocaleString();
+  logEvent('Settings saved');
+}
+
+function loadSettings(){
+  const s = localStorage.getItem('traffic_settings');
+  if(!s) { flashLog('No saved settings', '#ffd166'); return; }
+  const payload = JSON.parse(s);
+  document.getElementById('greenTimer').value = payload.green;
+  document.getElementById('yellowTimer').value = payload.yellow;
+  document.getElementById('redTimer').value = payload.red;
+  timers.green = payload.green;
+  timers.yellow = payload.yellow;
+  timers.red = payload.red;
+  MODE = payload.mode || 'MANUAL';
+  updateModeUI();
+  logEvent('Settings loaded');
+}
+
+/* -------------------------
+  Force light or immediate action
+  ------------------------- */
+function forceLight(color){
+  // uses manual panel's active street
+  const active = document.getElementById('activeStreet').value;
+  if(active==='NS'){
+    if(color==='green') setSignals({ns:'green', ew:'red'});
+    if(color==='yellow') setSignals({ns:'yellow', ew:'red'});
+    if(color==='red') setSignals({ns:'red', ew:'green'});
+  } else {
+    if(color==='green') setSignals({ns:'red', ew:'green'});
+    if(color==='yellow') setSignals({ns:'red', ew:'yellow'});
+    if(color==='red') setSignals({ns:'green', ew:'red'});
+  }
+  logEvent('Manual: '+color.toUpperCase()+' on '+active);
+}
+
+/* -------------------------
+   Emergency override
+   ------------------------- */
+function emergencyOverride(){
+  const active = document.getElementById('activeStreet').value;
+  if(active==='NS') setSignals({ns:'green', ew:'red'});
+  else setSignals({ns:'red', ew:'green'});
+  logEvent('Emergency override on '+active);
+  flashLog('EMERGENCY', '#ff6b6b');
+}
+
+/* -------------------------
+   Logging helpers
+   ------------------------- */
+function logEvent(text){
+  const box = document.getElementById('logbox');
+  const time = new Date().toLocaleTimeString();
+  const entry = document.createElement('div');
+  entry.className='log-entry';
+  entry.innerHTML = '<strong>['+time+']</strong> '+text;
+  box.prepend(entry);
+  logs.unshift({time:new Date().toISOString(),text});
+  document.getElementById('logCount').innerText = logs.length+' events';
+}
+
+function flashLog(message,color){
+  const box = document.getElementById('logbox');
+  const entry = document.createElement('div');
+  entry.className='log-entry';
+  entry.style.background = color; entry.style.color='#001216';
+  entry.innerHTML = '<strong>ALERT:</strong> '+message;
+  box.prepend(entry);
+  setTimeout(()=>entry.remove(),5000);
+}
+
+/* -------------------------
+   Utilities & adaptors
+   ------------------------- */
+function updateRoadFlow(){ renderVehicles(); }
+
+/* -------------------------
+   Init signal default
+   ------------------------- */
+setSignals({ns:'red', ew:'green'});
+document.getElementById('nsDensity').addEventListener('input',densityChanged);
+document.getElementById('ewDensity').addEventListener('input',densityChanged);
+
+/* -------------------------
+   Expose to console for debug
+   ------------------------- */
+window._traffic = {setSignals, forceLight, startAuto, stopAuto, saveSettings, loadSettings, logEvent};
+</script>
+</body>
+</html>
